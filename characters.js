@@ -429,4 +429,80 @@ const poseNames = Object.keys(poses);
 let poseIndex = 0;
 
 export function applyPose(index) {
-  poseIndex
+  poseIndex = ((index % poseNames.length) + poseNames.length) % poseNames.length;
+  const p = poses[poseNames[poseIndex]];
+
+  female.position.fromArray(p.female.pos);
+  female.rotation.set(...p.female.rot);
+  male.position.fromArray(p.male.pos);
+  male.rotation.set(...p.male.rot);
+
+  const fr = female.userData;
+  const mr = male.userData;
+  const j = p.joints;
+  fr.armL.rotation.x = j.fArmL;
+  fr.armR.rotation.x = j.fArmR;
+  fr.legL.rotation.x = j.fLegL;
+  fr.legR.rotation.x = j.fLegR;
+  mr.armL.rotation.x = j.mArmL;
+  mr.armR.rotation.x = j.mArmR;
+  mr.legL.rotation.x = j.mLegL;
+  mr.legR.rotation.x = j.mLegR;
+
+  return poseNames[poseIndex];
+}
+
+export function getPoseName() { return poseNames[poseIndex]; }
+export function getPoseCount() { return poseNames.length; }
+
+export { female, male };
+
+/* ---------- motion ---------- */
+export const motionState = { speed: 1.0, phase: 0 };
+
+export function tickMotion(dt) {
+  motionState.phase += dt * motionState.speed * 2.4;
+  const s = Math.sin(motionState.phase);
+  const amp = 0.06 * motionState.speed;
+  const cur = poseNames[poseIndex];
+
+  if (cur === 'faceToFace') {
+    male.position.z = 0.22 + s * amp;
+    female.position.z = -0.22 + s * amp * 0.3;
+  } else if (cur === 'behind') {
+    male.position.z = -0.15 + s * amp;
+    female.position.z = 0.35 + s * amp * 0.3;
+  } else if (cur === 'under') {
+    male.position.y = 1.10 + s * amp * 0.6;
+  } else if (cur === 'onBed') {
+    male.position.z = -0.20 + s * amp;
+    female.position.z = 0.20 + s * amp * 0.4;
+    female.position.y = 0.62 + Math.abs(s) * amp * 0.18;
+  }
+
+  const jig = Math.sin(motionState.phase * 1.05) * 0.015 * motionState.speed;
+  const fr = female.userData;
+  if (fr.breasts) {
+    fr.breasts[0].position.y = 1.28 + jig;
+    fr.breasts[1].position.y = 1.28 + jig;
+  }
+  if (fr.glutes) {
+    fr.glutes[0].scale.y = 0.92 + jig * 0.5;
+    fr.glutes[1].scale.y = 0.92 + jig * 0.5;
+  }
+  fr.armL.rotation.x += Math.sin(motionState.phase * 1.1) * 0.0015 * motionState.speed;
+  fr.armR.rotation.x += Math.cos(motionState.phase * 1.1) * 0.0015 * motionState.speed;
+
+  const mr = male.userData;
+  if (mr.glutes) {
+    mr.glutes[0].scale.z = 1 + jig * 0.4;
+    mr.glutes[1].scale.z = 1 + jig * 0.4;
+  }
+}
+
+ctx.updaters.push(tickMotion);
+applyPose(0);
+
+window.__characters = {
+  female, male, applyPose, getPoseName, getPoseCount, poseNames, motionState
+};
