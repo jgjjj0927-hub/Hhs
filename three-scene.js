@@ -1,13 +1,11 @@
 /* ============================================================
-   three-scene.js — WAVE 3
+   three-scene.js — WAVE 3 (updated: 2nd person camera)
    Scene core: renderer, lights, floor, cameras, render loop.
-   Exports the shared context other modules consume.
    ============================================================ */
 
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-/* ---------- shared context ---------- */
 export const ctx = {
   scene: null,
   camera: null,
@@ -16,12 +14,11 @@ export const ctx = {
   clock: null,
   mixers: [],
   updaters: [],
+  targets: null,
   ready: false
 };
 
-/* ============================================================
-   RENDERER
-   ============================================================ */
+/* ---------- renderer ---------- */
 function createRenderer() {
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -43,25 +40,19 @@ function createRenderer() {
   return renderer;
 }
 
-/* ============================================================
-   SCENE
-   ============================================================ */
+/* ---------- scene ---------- */
 function createScene() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0a0a0d);
-  scene.fog = new THREE.Fog(0x0a0a0d, 7, 24);
+  scene.fog = new THREE.Fog(0x0a0a0d, 7, 26);
   return scene;
 }
 
-/* ============================================================
-   LIGHTS
-   ============================================================ */
+/* ---------- lights ---------- */
 function createLights(scene) {
-  // ambient base — cool warm split
   const hemi = new THREE.HemisphereLight(0xffe6f0, 0x221122, 0.5);
   scene.add(hemi);
 
-  // key light (warm, casts shadows)
   const key = new THREE.DirectionalLight(0xffd9e6, 1.7);
   key.position.set(3, 5, 2);
   key.castShadow = true;
@@ -77,17 +68,14 @@ function createLights(scene) {
   scene.add(key);
   scene.add(key.target);
 
-  // rim light (hot pink, back-left)
   const rim = new THREE.PointLight(0xff5fa2, 2.4, 12, 2);
   rim.position.set(-2.5, 1.6, -2.2);
   scene.add(rim);
 
-  // fill light (cool blue, back-right)
   const fill = new THREE.PointLight(0x5fa2ff, 1.3, 10, 2);
   fill.position.set(2.5, 1.2, -2.0);
   scene.add(fill);
 
-  // subtle bounce from floor
   const bounce = new THREE.PointLight(0xffe6f0, 0.3, 6, 2);
   bounce.position.set(0, 0.1, 1.2);
   scene.add(bounce);
@@ -95,9 +83,7 @@ function createLights(scene) {
   return { key, rim, fill, hemi };
 }
 
-/* ============================================================
-   FLOOR + GRID
-   ============================================================ */
+/* ---------- floor ---------- */
 function createFloor(scene) {
   const floorMat = new THREE.MeshStandardMaterial({
     color: 0x1a1a22,
@@ -119,9 +105,7 @@ function createFloor(scene) {
   return { floor, grid };
 }
 
-/* ============================================================
-   CAMERA + CONTROLS
-   ============================================================ */
+/* ---------- camera ---------- */
 function createCamera(renderer) {
   const camera = new THREE.PerspectiveCamera(
     52,
@@ -143,13 +127,14 @@ function createCamera(renderer) {
   return { camera, controls };
 }
 
-/* ============================================================
-   CAMERA MODES
-   Two targets get registered at runtime by characters.js:
-     ctx.targets.femaleRoot, ctx.targets.maleRoot
-   ============================================================ */
+/* ---------- camera modes ----------
+   0 = POV female (first person, through her eyes)
+   1 = second person (through his eyes, looking at her)
+   2 = third person orbit
+   3 = under (low POV from her hips)
+---------------------------------- */
 export const cameraModes = {
-  current: 0, // 0 = pov, 1 = third, 2 = under
+  current: 0,
   lerp: 0.12
 };
 
@@ -167,7 +152,7 @@ export function updateCamera() {
   const mode = cameraModes.current;
 
   if (mode === 0) {
-    // POV from female head, looking at male chest
+    // POV female — through her eyes, looking at him
     femaleRoot.getWorldPosition(_v);
     _v.y += 1.55;
     ctx.camera.position.lerp(_v, cameraModes.lerp);
@@ -176,7 +161,16 @@ export function updateCamera() {
     _t.y += 1.25;
     ctx.controls.target.lerp(_t, cameraModes.lerp);
   } else if (mode === 1) {
-    // Third person orbit around the pair
+    // second person — through his eyes, looking at her
+    maleRoot.getWorldPosition(_v);
+    _v.y += 1.60;
+    ctx.camera.position.lerp(_v, cameraModes.lerp);
+
+    femaleRoot.getWorldPosition(_t);
+    _t.y += 1.20;
+    ctx.controls.target.lerp(_t, cameraModes.lerp);
+  } else if (mode === 2) {
+    // third person orbit around the pair
     maleRoot.getWorldPosition(_v);
     _v.y += 1.3;
     _v.z += 3.1;
@@ -185,7 +179,7 @@ export function updateCamera() {
     _t.set(0, 0.95, 0);
     ctx.controls.target.lerp(_t, 0.1);
   } else {
-    // Under — camera low, looking up from female hips
+    // under — low POV looking up from her hips
     femaleRoot.getWorldPosition(_v);
     _v.y = 0.32;
     _v.z += 1.45;
@@ -197,18 +191,13 @@ export function updateCamera() {
   }
 }
 
-/* ============================================================
-   RENDER LOOP
-   ============================================================ */
+/* ---------- loop ---------- */
 function animate() {
   const dt = Math.min(ctx.clock.getDelta(), 0.05);
 
-  // per-frame updaters registered by other modules
   for (let i = 0; i < ctx.updaters.length; i++) {
     ctx.updaters[i](dt);
   }
-
-  // animation mixers
   for (let i = 0; i < ctx.mixers.length; i++) {
     ctx.mixers[i].update(dt);
   }
@@ -220,9 +209,7 @@ function animate() {
   requestAnimationFrame(animate);
 }
 
-/* ============================================================
-   RESIZE
-   ============================================================ */
+/* ---------- resize ---------- */
 function onResize() {
   ctx.camera.aspect = innerWidth / innerHeight;
   ctx.camera.updateProjectionMatrix();
@@ -230,37 +217,27 @@ function onResize() {
   ctx.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 }
 
-/* ============================================================
-   BOOT
-   ============================================================ */
+/* ---------- boot ---------- */
 export function bootScene() {
   ctx.renderer = createRenderer();
   ctx.scene = createScene();
-
   ctx.lights = createLights(ctx.scene);
   ctx.ground = createFloor(ctx.scene);
 
   const { camera, controls } = createCamera(ctx.renderer);
   ctx.camera = camera;
   ctx.controls = controls;
-
   ctx.clock = new THREE.Clock();
 
   addEventListener('resize', onResize);
-
-  // expose for debugging from console
   window.__playground = ctx;
-
   ctx.ready = true;
   animate();
-
   return ctx;
 }
 
-/* Auto-boot when this module loads (wave 3 standalone preview) */
 bootScene();
 
-/* Hide loading overlay once first frame is drawn */
 requestAnimationFrame(() => {
   requestAnimationFrame(() => {
     const el = document.getElementById('loading');
