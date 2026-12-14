@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>Playground — Wave 1</title>
+<style>
+  html,body{margin:0;padding:0;overflow:hidden;background:#0a0a0d;font-family:monospace;color:#ddd}
+  canvas{display:block}
+  #hud{position:fixed;top:10px;left:10px;z-index:10;background:rgba(0,0,0,.45);
+       padding:8px 12px;border-radius:8px;font-size:12px;line-height:1.5;pointer-events:none}
+  #hud b{color:#f7a}
+  #hint{position:fixed;bottom:10px;left:10px;z-index:10;font-size:11px;opacity:.6}
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.161.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.161.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="hud">
+  <div><b>WAVE 1</b> — base scene</div>
+  <div>keys: [1] POV · [2] 3rd · [3] under · [↑/↓] speed · [←/→] pose</div>
+</div>
+<div id="hint">drag mouse = orbit · scroll = zoom</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
+
+/* ---------- renderer ---------- */
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+/* ---------- scene ---------- */
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0a0a0d);
+scene.fog = new THREE.Fog(0x0a0a0d, 6, 22);
+
+/* ---------- camera ---------- */
+const camera = new THREE.PerspectiveCamera(55, innerWidth/innerHeight, 0.05, 200);
+camera.position.set(2.4, 1.9, 3.4);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.9, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.08;
+controls.minDistance = 0.4;
+controls.maxDistance = 9;
+
+/* ---------- lights ---------- */
+scene.add(new THREE.HemisphereLight(0xffe6f0, 0x221122, 0.55));
+
+const key = new THREE.DirectionalLight(0xffd9e6, 1.6);
+key.position.set(3, 5, 2);
+key.castShadow = true;
+key.shadow.mapSize.set(2048,2048);
+key.shadow.camera.near = 0.5;
+key.shadow.camera.far = 20;
+key.shadow.camera.left = -5;
+key.shadow.camera.right = 5;
+key.shadow.camera.top = 5;
+key.shadow.camera.bottom = -5;
+scene.add(key);
+
+const rim = new THREE.PointLight(0xff5fa2, 2.2, 12, 2);
+rim.position.set(-2.5, 1.6, -2.2);
+scene.add(rim);
+
+const fill = new THREE.PointLight(0x5fa2ff, 1.2, 10, 2);
+fill.position.set(2.5, 1.2, -2.0);
+scene.add(fill);
+
+/* ---------- floor ---------- */
+const floorMat = new THREE.MeshStandardMaterial({ color:0x1a1a22, roughness:0.9, metalness:0.05 });
+const floor = new THREE.Mesh(new THREE.CircleGeometry(9, 64), floorMat);
+floor.rotation.x = -Math.PI/2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+const grid = new THREE.GridHelper(18, 36, 0x333344, 0x1e1e28);
+grid.position.y = 0.001;
+scene.add(grid);
+
+/* ---------- materials ---------- */
+const skinF = new THREE.MeshStandardMaterial({ color:0xf2c9b0, roughness:0.55, metalness:0.0 });
+const skinM = new THREE.MeshStandardMaterial({ color:0xd9a884, roughness:0.6,  metalness:0.0 });
+const hairF = new THREE.MeshStandardMaterial({ color:0x2a1a12, roughness:0.8 });
+const clothF= new THREE.MeshStandardMaterial({ color:0x8a2050, roughness:0.7 });
+const clothM= new THREE.MeshStandardMaterial({ color:0x203a6a, roughness:0.7 });
+
+/* helper */
+function mesh(geo, mat, x=0,y=0,z=0){
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set(x,y,z);
+  m.castShadow = true; m.receiveShadow = true;
+  return m;
+}
+
+/* ---------- female figure ---------- */
+const female = new THREE.Group();
+female.position.set(-0.45, 0, 0);
+
+// hips
+const hipsF = mesh(new THREE.SphereGeometry(0.22, 24, 18), skinF, 0, 0.92, 0);
+hipsF.scale.set(1.15, 0.9, 0.95);
+female.add(hipsF);
+
+// torso
+const torsoF = mesh(new THREE.CapsuleGeometry(0.17, 0.28, 8, 16), skinF, 0, 1.22, 0);
+torsoF.scale.set(1.05, 1, 0.8);
+female.add(torsoF);
+
+// breasts
+const breastGeo = new THREE.SphereGeometry(0.11, 20, 16);
+const bL = mesh(breastGeo, skinF, -0.09, 1.28, 0.10);
+const bR = mesh(breastGeo, skinF,  0.09, 1.28, 0.10);
+bL.scale.set(1,1,1.1); bR.scale.set(1,1,1.1);
+female.add(bL, bR);
+
+// neck + head
+female.add(mesh(new THREE.CylinderGeometry(0.05,0.06,0.10,16), skinF, 0, 1.46, 0));
+const headF = mesh(new THREE.SphereGeometry(0.115, 24, 20), skinF, 0, 1.60, 0);
+headF.scale.set(1, 1.15, 1);
+female.add(headF);
+
+// hair cap
+const hair = mesh(new THREE.SphereGeometry(0.125, 24, 20, 0, Math.PI*2, 0, Math.PI*0.6), hairF, 0, 1.615, 0);
+hair.scale.set(1,1.1,1);
+female.add(hair);
+// long hair back
+female.add(mesh(new THREE.CapsuleGeometry(0.09,0.32,6,12), hairF, 0, 1.38, -0.10));
+
+// arms
+function makeArm(side, skinMat){
+  const g = new THREE.Group();
+  const upper = mesh(new THREE.CapsuleGeometry(0.045,0.22,6,12), skinMat, 0, -0.14, 0);
+  const fore  = mesh(new THREE.CapsuleGeometry(0.04,0.22,6,12),  skinMat, 0, -0.40, 0);
+  const hand  = mesh(new THREE.SphereGeometry(0.055,12,10), skinMat, 0, -0.55, 0);
+  g.add(upper, fore, hand);
+  g.position.set(side*0.20, 1.36, 0);
+  g.rotation.z = side*0.15;
+  return g;
+}
+const armFL = makeArm(-1, skinF);
+const armFR = makeArm( 1, skinF);
+female.add(armFL, armFR);
+
+// legs
+function makeLeg(side, skinMat){
+  const g = new THREE.Group();
+  const thigh = mesh(new THREE.CapsuleGeometry(0.07,0.30,8,14), skinMat, 0, -0.20, 0);
+  const calf  = mesh(new THREE.CapsuleGeometry(0.055,0.30,8,14), skinMat, 0, -0.58, 0);
+  const foot  = mesh(new THREE.BoxGeometry(0.09,0.06,0.20), skinMat, 0, -0.82, 0.04);
+  g.add(thigh, calf, foot);
+  g.position.set(side*0.11, 0.86, 0);
+  return g;
+}
+const legFL = makeLeg(-1, skinF);
+const legFR = makeLeg( 1, skinF);
+female.add(legFL, legFR);
+
+// underwear hint
+const panty = mesh(new THREE.CylinderGeometry(0.22,0.20,0.10,24), clothF, 0, 0.86, 0);
+panty.scale.set(1.12,1,0.95);
+female.add(panty);
+
+scene.add(female);
+
+/* ---------- male figure ---------- */
+const male = new THREE.Group();
+male.position.set(0.55, 0, 0);
+
+// hips
+const hipsM = mesh(new THREE.SphereGeometry(0.20, 24, 18), skinM, 0, 0.90, 0);
+hipsM.scale.set(1.05, 0.9, 0.9);
+male.add(hipsM);
+
+// torso
+const torsoM = mesh(new THREE.CapsuleGeometry(0.185, 0.30, 8, 16), skinM, 0, 1.24, 0);
+torsoM.scale.set(1.1, 1, 0.85);
+male.add(torsoM);
+
+// chest/pecs
+const pecGeo = new THREE.SphereGeometry(0.095, 16, 12);
+male.add(mesh(pecGeo, skinM, -0.085, 1.34, 0.10));
+male.add(mesh(pecGeo, skinM,  0.085, 1.34, 0.10));
+
+// neck + head
+male.add(mesh(new THREE.CylinderGeometry(0.055,0.065,0.11,16), skinM, 0, 1.48, 0));
+const headM = mesh(new THREE.SphereGeometry(0.12, 24, 20), skinM, 0, 1.63, 0);
+headM.scale.set(1, 1.12, 1);
+male.add(headM);
+
+// short hair
+const hairM = mesh(new THREE.SphereGeometry(0.125, 20, 16, 0, Math.PI*2, 0, Math.PI*0.45), hairF, 0, 1.655, 0);
+male.add(hairM);
+
+// arms
+const armML = makeArm(-1, skinM);
+const armMR = makeArm( 1, skinM);
+armML.position.y = 1.38; armMR.position.y = 1.38;
+armML.rotation.z = -0.12; armMR.rotation.z = 0.12;
+male.add(armML, armMR);
+
+// legs
+const legML = makeLeg(-1, skinM);
+const legMR = makeLeg( 1, skinM);
+legML.position.y = 0.84; legMR.position.y = 0.84;
+male.add(legML, legMR);
+
+// briefs
+const briefs = mesh(new THREE.CylinderGeometry(0.20,0.18,0.12,24), clothM, 0, 0.84, 0);
+briefs.scale.set(1.05,1,0.9);
+male.add(briefs);
+
+// pelvis bulge (placeholder anatomy, refined in wave 3)
+const bulge = mesh(new THREE.SphereGeometry(0.09, 16, 12), clothM, 0, 0.78, 0.10);
+bulge.scale.set(0.9, 1.1, 1.2);
+male.add(bulge);
+
+scene.add(male);
+
+/* ---------- pose system (base) ---------- */
+const poses = {
+  stand: () => {
+    legFL.rotation.x = 0; legFR.rotation.x = 0;
+    legML.rotation.x = 0; legMR.rotation.x = 0;
+    armFL.rotation.x = 0; armFR.rotation.x = 0;
+    armML.rotation.x = 0; armMR.rotation.x = 0;
+    female.position.set(-0.45,0,0);
+    male.position.set(0.55,0,0);
+  },
+  faceToFace: () => {
+    female.position.set(-0.22,0,0);
+    male.position.set(0.22,0,0);
+    legFL.rotation.x = -0.25; legFR.rotation.x = -0.25;
+    legML.rotation.x =  0.25; legMR.rotation.x =  0.25;
+    armFL.rotation.x = -0.9;  armFR.rotation.x = -0.9;
+    armML.rotation.x = -0.9;  armMR.rotation.x = -0.9;
+  },
+  behind: () => {
+    female.position.set(0,0,0.35);
+    male.position.set(0,0,-0.15);
+    female.rotation.y = Math.PI;
+    male.rotation.y = 0;
+    legFL.rotation.x = -0.35; legFR.rotation.x = -0.35;
+    legML.rotation.x =  0.20; legMR.rotation.x =  0.20;
+    armFL.rotation.x = -1.1;  armFR.rotation.x = -1.1;
+    armML.rotation.x = -0.5;  armMR.rotation.x = -0.5;
+  },
+  under: () => {
+    female.position.set(0,0,0);
+    female.rotation.z = Math.PI/2;
+    female.rotation.y = 0;
+    male.position.set(0,0.55,0);
+    male.rotation.x = Math.PI/2;
+    legFL.rotation.x = -1.2; legFR.rotation.x = -1.2;
+    legML.rotation.x = -1.0; legMR.rotation.x = -1.0;
+    armFL.rotation.x = -0.4; armFR.rotation.x = -0.4;
+    armML.rotation.x = -0.4; armMR.rotation.x = -0.4;
+  }
+};
+
+let poseIndex = 0;
+const poseNames = Object.keys(poses);
+function applyPose(i){
+  poseIndex = (i + poseNames.length) % poseNames.length;
+  // reset rotations
+  female.rotation.set(0,0,0);
+  male.rotation.set(0,0,0);
+  poses[poseNames[poseIndex]]();
+}
+applyPose(0);
+
+/* ---------- camera modes ---------- */
+const camModes = ['pov', 'third', 'under'];
+let camMode = 0;
+
+function updateCamera(){
+  if(camMode === 0){ // POV female head
+    const v = new THREE.Vector3();
+    female.getWorldPosition(v);
+    v.y += 1.58;
+    camera.position.lerp(v, 0.15);
+    const look = new THREE.Vector3();
+    male.getWorldPosition(look);
+    look.y += 1.25;
+    controls.target.lerp(look, 0.15);
+  } else if(camMode === 1){ // third person
+    const v = new THREE.Vector3();
+    male.getWorldPosition(v);
+    v.y += 1.2; v.z += 3.0;
+    camera.position.lerp(v, 0.08);
+    controls.target.lerp(new THREE.Vector3(0,0.9,0), 0.1);
+  } else { // under female POV
+    const v = new THREE.Vector3();
+    female.getWorldPosition(v);
+    v.y = 0.35; v.z += 1.4;
+    camera.position.lerp(v, 0.15);
+    const t = new THREE.Vector3();
+    female.getWorldPosition(t);
+    t.y = 1.1;
+    controls.target.lerp(t, 0.15);
+  }
+}
+
+/* ---------- motion / speed ---------- */
+const state = { speed: 1.0, motion: 0 };
+function tickMotion(dt){
+  state.motion += dt * state.speed * 2.2;
+  const s = Math.sin(state.motion);
+  const amp = 0.06 * state.speed;
+
+  if(poseNames[poseIndex] === 'behind' || poseNames[poseIndex] === 'faceToFace'){
+    male.position.z = (poseNames[poseIndex]==='behind' ? -0.15 : 0.22) + s * amp;
+    female.position.z = (poseNames[poseIndex]==='behind' ?  0.35 : -0.22) + s * amp * 0.3;
+  }
+  if(poseNames[poseIndex] === 'under'){
+    male.position.y = 0.55 + s * amp * 0.6;
+  }
+
+  // subtle arm sway
+  armFL.rotation.x += Math.sin(state.motion*1.1) * 0.002 * state.speed;
+  armFR.rotation.x += Math.cos(state.motion*1.1) * 0.002 * state.speed;
+}
+
+/* ---------- GUI ---------- */
+const gui = new GUI({ title:'Controls' });
+gui.add(state, 'speed', 0, 4, 0.05).name('speed');
+
+const camMap = { 'POV (female)':0, 'Third person':1, 'Under (POV bottom)':2 };
+gui.add({ mode:'POV (female)' }, 'mode', Object.keys(camMap)).name('camera').onChange(v => {
+  camMode = camMap[v];
+});
+
+const poseObj = { pose: poseNames[0] };
+gui.add(poseObj, 'pose', poseNames).name('pose').onChange(v => {
+  applyPose(poseNames.indexOf(v));
+});
+
+/* ---------- keys ---------- */
+addEventListener('keydown', e => {
+  if(e.key === '1') camMode = 0;
+  if(e.key === '2') camMode = 1;
+  if(e.key === '3') camMode = 2;
+  if(e.key === 'ArrowUp')   state.speed = Math.min(4, state.speed + 0.1);
+  if(e.key === 'ArrowDown') state.speed = Math.max(0, state.speed - 0.1);
+  if(e.key === 'ArrowLeft')  applyPose(poseIndex - 1);
+  if(e.key === 'ArrowRight') applyPose(poseIndex + 1);
+});
+
+/* ---------- resize ---------- */
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- loop ---------- */
+const clock = new THREE.Clock();
+function animate(){
+  const dt = Math.min(clock.getDelta(), 0.05);
+  tickMotion(dt);
+  updateCamera();
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
