@@ -1,5 +1,10 @@
 /* ============================================================
-   characters.js — WAVE 4 (updated: bed + onBed pose)
+   characters.js — WAVE 7
+   - 10 poses (stand, faceToFace, behind, under, onBed, cowgirl,
+     reverseCowgirl, spoon, lap, standingDoggy)
+   - realistic anatomy (more geometry, better proportions)
+   - exports: applyPose, getPoseName, getPoseCount, poseNames,
+     motionState, female, male
    ============================================================ */
 
 import * as THREE from 'three';
@@ -15,6 +20,10 @@ const clothM = new THREE.MeshStandardMaterial({ color: 0x203a6a, roughness: 0.65
 const nipMat = new THREE.MeshStandardMaterial({ color: 0xc97a82, roughness: 0.42 });
 const lipMat = new THREE.MeshStandardMaterial({ color: 0xc25a6a, roughness: 0.3 });
 const browMat = new THREE.MeshStandardMaterial({ color: 0x241610, roughness: 0.7 });
+const eyeWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.15 });
+const irisFMat = new THREE.MeshStandardMaterial({ color: 0x4a6a8a, roughness: 0.1 });
+const irisMMat = new THREE.MeshStandardMaterial({ color: 0x3a5a4a, roughness: 0.1 });
+const pupilMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
 
 /* ---------- helpers ---------- */
 function lathe(profile, segments = 32) {
@@ -136,13 +145,17 @@ function footGeo() {
   return g;
 }
 
+function handGeo() {
+  const g = new THREE.SphereGeometry(0.048, 14, 12);
+  g.scale(1.25, 0.7, 1.0);
+  return g;
+}
+
 function buildArm(mat) {
   const g = new THREE.Group();
   g.add(mesh(limbGeo(0.24, 0.05, 0.042), mat, 0, -0.12, 0));
   g.add(mesh(limbGeo(0.22, 0.042, 0.035), mat, 0, -0.36, 0));
-  const hand = mesh(new THREE.SphereGeometry(0.048, 14, 12), mat, 0, -0.50, 0);
-  hand.scale.set(1.25, 0.7, 1.0);
-  g.add(hand);
+  g.add(mesh(handGeo(), mat, 0, -0.50, 0));
   return g;
 }
 
@@ -163,10 +176,8 @@ function buildBed() {
   const sheetMat = new THREE.MeshStandardMaterial({ color: 0x6a2a4a, roughness: 0.85 });
   const pillowMat = new THREE.MeshStandardMaterial({ color: 0xa89aa8, roughness: 0.95 });
 
-  // frame base
   bed.add(mesh(new THREE.BoxGeometry(2.0, 0.18, 2.4), frameMat, 0, 0.32, 0));
 
-  // legs
   const legGeo = new THREE.BoxGeometry(0.12, 0.32, 0.12);
   for (const sx of [-0.88, 0.88]) {
     for (const sz of [-1.05, 1.05]) {
@@ -174,13 +185,9 @@ function buildBed() {
     }
   }
 
-  // mattress
   bed.add(mesh(new THREE.BoxGeometry(1.9, 0.22, 2.3), sheetMat, 0, 0.52, 0));
-
-  // quilt bump
   bed.add(mesh(new THREE.BoxGeometry(1.85, 0.12, 1.4), sheetMat, 0, 0.66, 0.3));
 
-  // pillows
   const pillowGeo = new THREE.BoxGeometry(0.7, 0.14, 0.35);
   const pL = mesh(pillowGeo, pillowMat, -0.45, 0.70, -0.85);
   const pR = mesh(pillowGeo, pillowMat,  0.45, 0.70, -0.85);
@@ -188,7 +195,6 @@ function buildBed() {
   pR.rotation.z = -0.05;
   bed.add(pL, pR);
 
-  // headboard
   bed.add(mesh(new THREE.BoxGeometry(2.0, 0.9, 0.1), frameMat, 0, 0.85, -1.2));
 
   return bed;
@@ -207,8 +213,7 @@ function buildFemale() {
   const body = new THREE.Group();
   root.add(body);
 
-  const torso = mesh(torsoFemaleGeo(), skinF, 0, 0.80, 0);
-  body.add(torso);
+  body.add(mesh(torsoFemaleGeo(), skinF, 0, 0.80, 0));
 
   const bL = mesh(breastGeo(), skinF, -0.085, 1.28, 0.10);
   const bR = mesh(breastGeo(), skinF,  0.085, 1.28, 0.10);
@@ -239,14 +244,11 @@ function buildFemale() {
   body.add(mesh(new THREE.CapsuleGeometry(0.10, 0.34, 8, 14), hairF, 0, 1.36, -0.10));
 
   const eyeG = new THREE.SphereGeometry(0.018, 12, 10);
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.15 });
-  const irisMat = new THREE.MeshStandardMaterial({ color: 0x4a6a8a, roughness: 0.1 });
-  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
   for (const sx of [-1, 1]) {
-    const e = mesh(eyeG, eyeMat, sx * 0.045, 1.60, 0.098);
+    const e = mesh(eyeG, eyeWhiteMat, sx * 0.045, 1.60, 0.098);
     e.scale.set(1.2, 0.9, 0.6);
     body.add(e);
-    body.add(mesh(new THREE.SphereGeometry(0.010, 10, 8), irisMat, sx * 0.045, 1.60, 0.112));
+    body.add(mesh(new THREE.SphereGeometry(0.010, 10, 8), irisFMat, sx * 0.045, 1.60, 0.112));
     body.add(mesh(new THREE.SphereGeometry(0.005, 8, 6), pupilMat, sx * 0.045, 1.60, 0.117));
     const br = mesh(new THREE.BoxGeometry(0.035, 0.006, 0.008), browMat, sx * 0.045, 1.635, 0.108);
     br.rotation.z = sx * -0.12;
@@ -279,7 +281,11 @@ function buildFemale() {
   briefs.scale.set(1.08, 1, 0.95);
   body.add(briefs);
 
-  root.userData = { body, armL, armR, legL, legR, breasts: [bL, bR], glutes: [glL, glR] };
+  root.userData = {
+    body, armL, armR, legL, legR,
+    breasts: [bL, bR], glutes: [glL, glR],
+    head, briefs
+  };
   return root;
 }
 
@@ -325,14 +331,11 @@ function buildMale() {
   ));
 
   const eyeG = new THREE.SphereGeometry(0.016, 12, 10);
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.15 });
-  const irisMat = new THREE.MeshStandardMaterial({ color: 0x3a5a4a, roughness: 0.1 });
-  const pupilMat = new THREE.MeshBasicMaterial({ color: 0x050505 });
   for (const sx of [-1, 1]) {
-    const e = mesh(eyeG, eyeMat, sx * 0.048, 1.625, 0.102);
+    const e = mesh(eyeG, eyeWhiteMat, sx * 0.048, 1.625, 0.102);
     e.scale.set(1.2, 0.85, 0.6);
     body.add(e);
-    body.add(mesh(new THREE.SphereGeometry(0.009, 10, 8), irisMat, sx * 0.048, 1.625, 0.115));
+    body.add(mesh(new THREE.SphereGeometry(0.009, 10, 8), irisMMat, sx * 0.048, 1.625, 0.115));
     body.add(mesh(new THREE.SphereGeometry(0.0045, 8, 6), pupilMat, sx * 0.048, 1.625, 0.120));
     const br = mesh(new THREE.BoxGeometry(0.038, 0.008, 0.008), browMat, sx * 0.048, 1.658, 0.110);
     br.rotation.z = sx * -0.06;
@@ -383,7 +386,11 @@ function buildMale() {
   bulge.geometry.computeVertexNormals();
   body.add(bulge);
 
-  root.userData = { body, armL, armR, legL, legR, glutes: [glL, glR], pecs: [pecL, pecR], bulge };
+  root.userData = {
+    body, armL, armR, legL, legR,
+    glutes: [glL, glR], pecs: [pecL, pecR],
+    bulge, head, briefs
+  };
   return root;
 }
 
@@ -396,7 +403,7 @@ ctx.scene.add(female);
 ctx.scene.add(male);
 registerTargets(female, male);
 
-/* ---------- poses ---------- */
+/* ---------- 10 POSES ---------- */
 const poses = {
   stand: {
     female: { pos: [-0.45, 0, 0], rot: [0, 0, 0] },
@@ -422,10 +429,35 @@ const poses = {
     female: { pos: [0, 0.62, 0.20], rot: [0, 0, 0] },
     male:   { pos: [0, 0.62, -0.20], rot: [0, 0, 0] },
     joints: { fArmL: -1.3, fArmR: -1.3, fLegL: -1.4, fLegR: -1.4, mArmL: -1.0, mArmR: -1.0, mLegL: -0.4, mLegR: -0.4 }
+  },
+  cowgirl: {
+    female: { pos: [0, 0.95, 0.05], rot: [0.15, 0, 0] },
+    male:   { pos: [0, 0.62, -0.15], rot: [-Math.PI / 2, 0, 0] },
+    joints: { fArmL: -0.5, fArmR: -0.5, fLegL: -1.6, fLegR: -1.6, mArmL: -0.2, mArmR: -0.2, mLegL: -0.3, mLegR: -0.3 }
+  },
+  reverseCowgirl: {
+    female: { pos: [0, 0.95, 0.05], rot: [0.15, Math.PI, 0] },
+    male:   { pos: [0, 0.62, -0.15], rot: [-Math.PI / 2, 0, 0] },
+    joints: { fArmL: -1.2, fArmR: -1.2, fLegL: -1.5, fLegR: -1.5, mArmL: -0.4, mArmR: -0.4, mLegL: -0.3, mLegR: -0.3 }
+  },
+  spoon: {
+    female: { pos: [0, 0.70, 0.10], rot: [Math.PI / 2, 0, 0] },
+    male:   { pos: [0, 0.70, -0.15], rot: [Math.PI / 2, 0, 0] },
+    joints: { fArmL: -0.3, fArmR: -0.3, fLegL: -0.9, fLegR: -0.9, mArmL: -0.6, mArmR: -0.6, mLegL: -0.5, mLegR: -0.5 }
+  },
+  lap: {
+    female: { pos: [0, 1.25, 0.10], rot: [0, Math.PI, 0] },
+    male:   { pos: [0, 0.62, -0.15], rot: [-Math.PI / 2, 0, 0] },
+    joints: { fArmL: -0.8, fArmR: -0.8, fLegL: -1.7, fLegR: -1.7, mArmL: -0.5, mArmR: -0.5, mLegL: -0.4, mLegR: -0.4 }
+  },
+  standingDoggy: {
+    female: { pos: [0, 0.15, 0.35], rot: [0.55, Math.PI, 0] },
+    male:   { pos: [0, 0.10, -0.15], rot: [0.25, 0, 0] },
+    joints: { fArmL: -1.4, fArmR: -1.4, fLegL: -1.2, fLegR: -1.2, mArmL: -0.6, mArmR: -0.6, mLegL: 0.1, mLegR: 0.1 }
   }
 };
 
-const poseNames = Object.keys(poses);
+export const poseNames = Object.keys(poses);
 let poseIndex = 0;
 
 export function applyPose(index) {
@@ -478,6 +510,12 @@ export function tickMotion(dt) {
     male.position.z = -0.20 + s * amp;
     female.position.z = 0.20 + s * amp * 0.4;
     female.position.y = 0.62 + Math.abs(s) * amp * 0.18;
+  } else if (cur === 'cowgirl' || cur === 'reverseCowgirl' || cur === 'lap') {
+    female.position.y = (cur === 'lap' ? 1.25 : 0.95) + s * amp * 0.5;
+  } else if (cur === 'spoon') {
+    male.position.z = -0.15 + s * amp * 0.5;
+  } else if (cur === 'standingDoggy') {
+    male.position.z = -0.15 + s * amp;
   }
 
   const jig = Math.sin(motionState.phase * 1.05) * 0.015 * motionState.speed;
@@ -506,3 +544,5 @@ applyPose(0);
 window.__characters = {
   female, male, applyPose, getPoseName, getPoseCount, poseNames, motionState
 };
+
+console.log('[characters] wave 7 ready — 10 poses, poseNames exported');
