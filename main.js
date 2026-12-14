@@ -1,5 +1,6 @@
 /* ============================================================
-   main.js — WAVE 5 (updated: 2nd person camera, mobile UI)
+   main.js — WAVE 7
+   10 poses, 5 cameras, mobile UI, GUI, keyboard.
    ============================================================ */
 
 import { GUI } from 'three/addons/libs/lil-gui.module.min.js';
@@ -22,7 +23,8 @@ const cameraMap = {
   'POV (female)': 0,
   '2nd person (male)': 1,
   'Third person': 2,
-  'Under (POV bottom)': 3
+  'Under (POV bottom)': 3,
+  'Free under-glance': 4
 };
 
 gui.add(uiState, 'speed', 0, 4, 0.05)
@@ -55,7 +57,6 @@ function resetView() {
 /* ---------- keyboard ---------- */
 function setCam(mode) {
   cameraModes.current = mode;
-  const names = Object.keys(cameraMap);
   for (const [name, m] of Object.entries(cameraMap)) {
     if (m === mode) uiState.camera = name;
   }
@@ -77,6 +78,7 @@ addEventListener('keydown', (e) => {
     case '2': setCam(1); break;
     case '3': setCam(2); break;
     case '4': setCam(3); break;
+    case '5': setCam(4); break;
     case 'ArrowUp':
       motionState.speed = Math.min(4, motionState.speed + 0.1);
       uiState.speed = motionState.speed;
@@ -166,8 +168,7 @@ requestAnimationFrame(() => {
   });
 });
 
-/* ---------- initial sync ---------- */
 syncSlider();
 syncCamButtons();
 
-console.log('[main] ready — keys: 1 POV · 2 2nd · 3 3rd · 4 under · ↑↓ speed · ←→ pose · B bed · R reset · Space pause');
+console.log('[main] wave 7 ready — 5 cameras, 10 poses');
