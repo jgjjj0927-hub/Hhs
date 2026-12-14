@@ -113,8 +113,8 @@ addEventListener('keydown', (e) => {
 
 addEventListener('contextmenu', (e) => {
   e.preventDefault();
-  const root = gui.domElement.parentElement;
-  if (root) root.style.display = root.style.display === 'none' ? '' : 'none';
+  const el = gui.domElement;
+  if (el) el.style.display = el.style.display === 'none' ? '' : 'none';
 });
 
 /* ---------- touch controls ---------- */
