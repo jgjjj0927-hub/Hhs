@@ -19,7 +19,7 @@ html, body {
 }
 
 /* ============================================================
-   APP / CANVAS CONTAINER
+   APP / CANVAS
    ============================================================ */
 #app {
   position: fixed;
@@ -35,7 +35,7 @@ html, body {
 }
 
 /* ============================================================
-   HUD — верхний левый угол
+   HUD
    ============================================================ */
 #hud {
   position: fixed;
@@ -89,7 +89,7 @@ kbd {
 }
 
 /* ============================================================
-   HINT — нижний левый угол
+   HINT
    ============================================================ */
 #hint {
   position: fixed;
@@ -104,7 +104,7 @@ kbd {
 }
 
 /* ============================================================
-   LOADING OVERLAY
+   LOADING
    ============================================================ */
 #loading {
   position: fixed;
@@ -138,7 +138,7 @@ kbd {
 }
 
 /* ============================================================
-   LIL-GUI OVERRIDES — панель управления Three.js
+   LIL-GUI
    ============================================================ */
 .lil-gui {
   --background-color: rgba(14, 14, 20, 0.85);
@@ -171,39 +171,131 @@ kbd {
 }
 
 /* ============================================================
-   SCROLLBAR (внутри GUI)
+   SCROLLBAR
    ============================================================ */
-::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-::-webkit-scrollbar-track {
-  background: rgba(255, 255, 255, 0.03);
-}
+::-webkit-scrollbar { width: 8px; height: 8px; }
+::-webkit-scrollbar-track { background: rgba(255, 255, 255, 0.03); }
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 95, 162, 0.25);
   border-radius: 4px;
 }
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 95, 162, 0.4);
-}
+::-webkit-scrollbar-thumb:hover { background: rgba(255, 95, 162, 0.4); }
 
 /* ============================================================
-   RESPONSIVE
+   DESKTOP / MOBILE TOGGLES
    ============================================================ */
-@media (max-width: 640px) {
-  #hud {
-    font-size: 11px;
-    padding: 8px 10px;
-    top: 10px;
-    left: 10px;
-  }
-  .hud-title { font-size: 12px; }
-  #hint { font-size: 10px; bottom: 10px; left: 10px; }
+.mobile-only { display: none; }
+.desktop-only { display: flex; }
+
+@media (hover: none), (max-width: 820px) {
+  .desktop-only { display: none; }
+  .mobile-only { display: flex; }
+  #hud { font-size: 11px; padding: 8px 10px; top: 10px; left: 10px; }
   .lil-gui.root { top: 10px; right: 10px; }
 }
 
-/* Reduced motion */
+/* ============================================================
+   TOUCH CONTROLS
+   ============================================================ */
+#touch-controls {
+  position: fixed;
+  left: 50%;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(94vw, 520px);
+  z-index: 30;
+  flex-direction: column;
+  gap: 8px;
+  pointer-events: none;
+}
+
+#touch-controls .tc-row {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+#touch-controls .tc-speed {
+  align-items: center;
+  gap: 10px;
+  background: rgba(20, 14, 22, 0.72);
+  border: 1px solid rgba(255, 95, 162, 0.35);
+  border-radius: 10px;
+  padding: 8px 12px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  pointer-events: auto;
+}
+
+.tc-label {
+  font-size: 11px;
+  color: #ff9fc4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  min-width: 44px;
+}
+
+#speed-slider {
+  flex: 1;
+  height: 4px;
+  appearance: none;
+  -webkit-appearance: none;
+  background: rgba(255, 95, 162, 0.25);
+  border-radius: 2px;
+  outline: none;
+}
+#speed-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #ff5fa2;
+  box-shadow: 0 0 10px rgba(255, 95, 162, 0.6);
+  cursor: pointer;
+}
+#speed-slider::-moz-range-thumb {
+  width: 18px; height: 18px;
+  border: none; border-radius: 50%;
+  background: #ff5fa2;
+  box-shadow: 0 0 10px rgba(255, 95, 162, 0.6);
+  cursor: pointer;
+}
+
+.tc-btn {
+  flex: 1;
+  min-width: 0;
+  padding: 12px 8px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffd9e6;
+  background: rgba(20, 14, 22, 0.72);
+  border: 1px solid rgba(255, 95, 162, 0.35);
+  border-radius: 10px;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.1s, transform 0.1s, border-color 0.1s;
+}
+
+.tc-btn:active,
+.tc-btn.active {
+  background: rgba(255, 95, 162, 0.32);
+  border-color: rgba(255, 95, 162, 0.7);
+  transform: scale(0.97);
+}
+
+.tc-reset {
+  margin-top: 2px;
+  background: rgba(40, 16, 26, 0.8);
+  pointer-events: auto;
+}
+
+/* ============================================================
+   REDUCED MOTION
+   ============================================================ */
 @media (prefers-reduced-motion: reduce) {
   .spinner { animation-duration: 2s; }
   #loading { transition: none; }
