@@ -1,6 +1,5 @@
 /* ============================================================
-   three-scene.js — WAVE 3 (updated: 2nd person camera)
-   Scene core: renderer, lights, floor, cameras, render loop.
+   three-scene.js — WAVE 3 (updated: 5 cameras, free orbit low)
    ============================================================ */
 
 import * as THREE from 'three';
@@ -18,7 +17,6 @@ export const ctx = {
   ready: false
 };
 
-/* ---------- renderer ---------- */
 function createRenderer() {
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -40,7 +38,6 @@ function createRenderer() {
   return renderer;
 }
 
-/* ---------- scene ---------- */
 function createScene() {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x0a0a0d);
@@ -48,7 +45,6 @@ function createScene() {
   return scene;
 }
 
-/* ---------- lights ---------- */
 function createLights(scene) {
   const hemi = new THREE.HemisphereLight(0xffe6f0, 0x221122, 0.5);
   scene.add(hemi);
@@ -83,7 +79,6 @@ function createLights(scene) {
   return { key, rim, fill, hemi };
 }
 
-/* ---------- floor ---------- */
 function createFloor(scene) {
   const floorMat = new THREE.MeshStandardMaterial({
     color: 0x1a1a22,
@@ -105,33 +100,30 @@ function createFloor(scene) {
   return { floor, grid };
 }
 
-/* ---------- camera ---------- */
 function createCamera(renderer) {
-  const camera = new THREE.PerspectiveCamera(
-    52,
-    innerWidth / innerHeight,
-    0.05,
-    200
-  );
+  const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.05, 200);
   camera.position.set(2.4, 1.9, 3.4);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.target.set(0, 0.9, 0);
   controls.enableDamping = true;
   controls.dampingFactor = 0.08;
-  controls.minDistance = 0.4;
+  controls.minDistance = 0.25;
   controls.maxDistance = 10;
-  controls.maxPolarAngle = Math.PI * 0.52;
+  // allow orbit from below — full vertical sweep
+  controls.minPolarAngle = 0.02;
+  controls.maxPolarAngle = Math.PI - 0.02;
   controls.enablePan = false;
 
   return { camera, controls };
 }
 
 /* ---------- camera modes ----------
-   0 = POV female (first person, through her eyes)
-   1 = second person (through his eyes, looking at her)
+   0 = POV female
+   1 = 2nd person (male eyes)
    2 = third person orbit
-   3 = under (low POV from her hips)
+   3 = under (low, looking up)
+   4 = FREE under-glance: very low, wide vertical freedom
 ---------------------------------- */
 export const cameraModes = {
   current: 0,
@@ -147,12 +139,10 @@ const _t = new THREE.Vector3();
 
 export function updateCamera() {
   if (!ctx.targets) return;
-
   const { femaleRoot, maleRoot } = ctx.targets;
   const mode = cameraModes.current;
 
   if (mode === 0) {
-    // POV female — through her eyes, looking at him
     femaleRoot.getWorldPosition(_v);
     _v.y += 1.55;
     ctx.camera.position.lerp(_v, cameraModes.lerp);
@@ -161,7 +151,6 @@ export function updateCamera() {
     _t.y += 1.25;
     ctx.controls.target.lerp(_t, cameraModes.lerp);
   } else if (mode === 1) {
-    // second person — through his eyes, looking at her
     maleRoot.getWorldPosition(_v);
     _v.y += 1.60;
     ctx.camera.position.lerp(_v, cameraModes.lerp);
@@ -170,7 +159,6 @@ export function updateCamera() {
     _t.y += 1.20;
     ctx.controls.target.lerp(_t, cameraModes.lerp);
   } else if (mode === 2) {
-    // third person orbit around the pair
     maleRoot.getWorldPosition(_v);
     _v.y += 1.3;
     _v.z += 3.1;
@@ -178,8 +166,7 @@ export function updateCamera() {
 
     _t.set(0, 0.95, 0);
     ctx.controls.target.lerp(_t, 0.1);
-  } else {
-    // under — low POV looking up from her hips
+  } else if (mode === 3) {
     femaleRoot.getWorldPosition(_v);
     _v.y = 0.32;
     _v.z += 1.45;
@@ -188,19 +175,26 @@ export function updateCamera() {
     femaleRoot.getWorldPosition(_t);
     _t.y = 1.05;
     ctx.controls.target.lerp(_t, cameraModes.lerp);
+  } else {
+    // free under-glance — camera on the floor plane, looking up
+    // between the two figures, near the contact point
+    femaleRoot.getWorldPosition(_v);
+    const mx = (femaleRoot.position.x + maleRoot.position.x) * 0.5;
+    _v.x = mx;
+    _v.y = 0.08;
+    _v.z = femaleRoot.position.z + 0.9;
+    ctx.camera.position.lerp(_v, 0.1);
+
+    _t.set(mx, 0.78, (femaleRoot.position.z + maleRoot.position.z) * 0.5);
+    ctx.controls.target.lerp(_t, 0.1);
   }
 }
 
-/* ---------- loop ---------- */
 function animate() {
   const dt = Math.min(ctx.clock.getDelta(), 0.05);
 
-  for (let i = 0; i < ctx.updaters.length; i++) {
-    ctx.updaters[i](dt);
-  }
-  for (let i = 0; i < ctx.mixers.length; i++) {
-    ctx.mixers[i].update(dt);
-  }
+  for (let i = 0; i < ctx.updaters.length; i++) ctx.updaters[i](dt);
+  for (let i = 0; i < ctx.mixers.length; i++) ctx.mixers[i].update(dt);
 
   updateCamera();
   ctx.controls.update();
@@ -209,7 +203,6 @@ function animate() {
   requestAnimationFrame(animate);
 }
 
-/* ---------- resize ---------- */
 function onResize() {
   ctx.camera.aspect = innerWidth / innerHeight;
   ctx.camera.updateProjectionMatrix();
@@ -217,7 +210,6 @@ function onResize() {
   ctx.renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 }
 
-/* ---------- boot ---------- */
 export function bootScene() {
   ctx.renderer = createRenderer();
   ctx.scene = createScene();
@@ -243,4 +235,4 @@ requestAnimationFrame(() => {
     const el = document.getElementById('loading');
     if (el) el.classList.add('hidden');
   });
-});
+}); 
