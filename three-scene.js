@@ -1,5 +1,5 @@
 /* ============================================================
-   three-scene.js — WAVE 3 (updated: 5 cameras, free orbit low)
+   three-scene.js — WAVE 7
    ============================================================ */
 
 import * as THREE from 'three';
@@ -110,7 +110,6 @@ function createCamera(renderer) {
   controls.dampingFactor = 0.08;
   controls.minDistance = 0.25;
   controls.maxDistance = 10;
-  // allow orbit from below — full vertical sweep
   controls.minPolarAngle = 0.02;
   controls.maxPolarAngle = Math.PI - 0.02;
   controls.enablePan = false;
@@ -118,13 +117,6 @@ function createCamera(renderer) {
   return { camera, controls };
 }
 
-/* ---------- camera modes ----------
-   0 = POV female
-   1 = 2nd person (male eyes)
-   2 = third person orbit
-   3 = under (low, looking up)
-   4 = FREE under-glance: very low, wide vertical freedom
----------------------------------- */
 export const cameraModes = {
   current: 0,
   lerp: 0.12
@@ -176,8 +168,6 @@ export function updateCamera() {
     _t.y = 1.05;
     ctx.controls.target.lerp(_t, cameraModes.lerp);
   } else {
-    // free under-glance — camera on the floor plane, looking up
-    // between the two figures, near the contact point
     femaleRoot.getWorldPosition(_v);
     const mx = (femaleRoot.position.x + maleRoot.position.x) * 0.5;
     _v.x = mx;
@@ -235,4 +225,4 @@ requestAnimationFrame(() => {
     const el = document.getElementById('loading');
     if (el) el.classList.add('hidden');
   });
-}); 
+});
