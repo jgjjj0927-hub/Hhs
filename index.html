@@ -2,14 +2,12 @@
 <html lang="ru">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="theme-color" content="#0a0a0d" />
   <title>Playground — 3D</title>
 
-  <!-- Стили (волна 2) -->
   <link rel="stylesheet" href="./style.css" />
 
-  <!-- Three.js через importmap с CDN — работает без сборки -->
   <script type="importmap">
   {
     "imports": {
@@ -21,28 +19,47 @@
 </head>
 <body>
 
-  <!-- Канвас создаётся в three-scene.js, но контейнер готов -->
   <div id="app"></div>
 
-  <!-- HUD: подсказки управления -->
   <div id="hud">
     <div class="hud-title">PLAYGROUND</div>
-    <div class="hud-row"><kbd>1</kbd> POV · <kbd>2</kbd> 3rd · <kbd>3</kbd> under</div>
-    <div class="hud-row"><kbd>↑</kbd><kbd>↓</kbd> speed · <kbd>←</kbd><kbd>→</kbd> pose</div>
+    <div class="hud-row desktop-only">
+      <kbd>1</kbd> POV · <kbd>2</kbd> 2nd · <kbd>3</kbd> 3rd · <kbd>4</kbd> under
+    </div>
+    <div class="hud-row desktop-only">
+      <kbd>↑</kbd><kbd>↓</kbd> speed · <kbd>←</kbd><kbd>→</kbd> pose · <kbd>B</kbd> bed
+    </div>
+    <div class="hud-row mobile-only">tap buttons below</div>
   </div>
 
-  <!-- Подсказка внизу -->
-  <div id="hint">drag = orbit · scroll = zoom</div>
+  <div id="hint" class="desktop-only">drag = orbit · scroll = zoom · right-click = hide panel</div>
 
-  <!-- Загрузочный оверлей, скрывается из main.js -->
+  <div id="touch-controls" class="mobile-only">
+    <div class="tc-row">
+      <button class="tc-btn" data-cam="0">POV</button>
+      <button class="tc-btn" data-cam="1">2nd</button>
+      <button class="tc-btn" data-cam="2">3rd</button>
+      <button class="tc-btn" data-cam="3">Under</button>
+    </div>
+    <div class="tc-row">
+      <button class="tc-btn" data-pose="-1">◀ pose</button>
+      <button class="tc-btn" data-action="bed">bed</button>
+      <button class="tc-btn" data-pose="1">pose ▶</button>
+    </div>
+    <div class="tc-row tc-speed">
+      <span class="tc-label">speed</span>
+      <input type="range" id="speed-slider" min="0" max="4" step="0.05" value="1" />
+    </div>
+    <button class="tc-btn tc-reset" data-action="reset">reset</button>
+  </div>
+
   <div id="loading">
     <div class="spinner"></div>
   </div>
 
-  <!-- Модули, по волнам -->
-  <script type="module" src="./three-scene.js"></script>  <!-- волна 3 -->
-  <script type="module" src="./characters.js"></script>   <!-- волна 4 -->
-  <script type="module" src="./main.js"></script>         <!-- волна 5 -->
+  <script type="module" src="./three-scene.js"></script>
+  <script type="module" src="./characters.js"></script>
+  <script type="module" src="./main.js"></script>
 
 </body>
 </html>
